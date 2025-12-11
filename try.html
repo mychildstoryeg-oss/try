@@ -1,0 +1,567 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة تعلم الجغرافيا</title>
+    
+    <!-- استدعاء React و ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- استدعاء Babel لترجمة كود JSX داخل المتصفح -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- استدعاء Tailwind CSS للتنسيق -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Cairo', sans-serif;
+        }
+        /* تحسينات للأنميشن */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- تعريف الأيقونات (SVG) لتعمل بدون مكتبات خارجية ---
+        const IconBase = ({ size = 24, className = "", children }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {children}
+            </svg>
+        );
+
+        const BookOpen = (props) => <IconBase {...props}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></IconBase>;
+        const Brain = (props) => <IconBase {...props}><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"></path><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"></path></IconBase>;
+        const Gamepad2 = (props) => <IconBase {...props}><line x1="6" y1="11" x2="10" y2="11"></line><line x1="8" y1="9" x2="8" y2="13"></line><line x1="15" y1="12" x2="15.01" y2="12"></line><line x1="18" y1="10" x2="18.01" y2="10"></line><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"></path></IconBase>;
+        const MessageSquare = (props) => <IconBase {...props}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></IconBase>;
+        const ChevronRight = (props) => <IconBase {...props}><polyline points="9 18 15 12 9 6"></polyline></IconBase>;
+        const Check = (props) => <IconBase {...props}><polyline points="20 6 9 17 4 12"></polyline></IconBase>;
+        const X = (props) => <IconBase {...props}><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></IconBase>;
+        const Trophy = (props) => <IconBase {...props}><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10"></path><path d="M17 4v3a5 5 0 0 1-10 0V4"></path><path d="M7 4h-2a3 3 0 0 0-3 3v1a5 5 0 0 0 5 5h1"></path><path d="M17 4h2a3 3 0 0 1 3 3v1a5 5 0 0 1-5 5h-1"></path></IconBase>;
+        const Globe = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></IconBase>;
+        const RotateCcw = (props) => <IconBase {...props}><path d="M3 2v6h6"></path><path d="M3 13a9 9 0 1 0 3-7.7L3 8"></path></IconBase>;
+        const Menu = (props) => <IconBase {...props}><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></IconBase>;
+
+        // --- المكون الرئيسي ---
+        const GeoLearningPlatform = () => {
+          const [activeTab, setActiveTab] = useState('lesson');
+          const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+          // --- بيانات الدرس (قاعدة البيانات) ---
+          const lessonData = {
+            intro: {
+              title: "مقدمة وتمهيد",
+              content: [
+                "تبلغ مساحة الكرة الأرضية 510 مليون كم².",
+                "تشغل المحيطات والبحار 70.7% من المساحة، بينما يشغل اليابس 29.3%.",
+                "تنقسم القارات إلى قارات العالم القديم (آسيا، إفريقيا، أوروبا) وقارات العالم الجديد (الأمريكتين، أستراليا، أنتاركتيكا)."
+              ]
+            },
+            continents: [
+              {
+                name: "آسيا",
+                area: "44.2 مليون كم²",
+                location: "تمتد من 10 جنوباً إلى 81 شمالاً، ومن 26 شرقاً إلى 170 غرباً.",
+                details: "أكبر قارات العالم. تحاط بالمياه من 3 جهات. يوجد بها أكبر بحر مغلق (قزوين). يفصلها عن أوروبا جبال الأورال. تتميز بكثرة الجزر (اليابان، الفلبين) وأشباه الجزر (العربية، الملايو).",
+                highlight: "تحتوي على أكبر بحر مغلق في العالم."
+              },
+              {
+                name: "إفريقيا",
+                area: "30.3 مليون كم²",
+                location: "تمتد من 34.30 جنوباً إلى 37.30 شمالاً، ومن 17 غرباً إلى 51 شرقاً.",
+                details: "يحدها المتوسط شمالاً، والهندي والأحمر شرقاً، والأطلنطي غرباً. تقل بها الجزر (أهمها مدغشقر وجزر القمر).",
+                highlight: "يفصلها عن أوروبا البحر المتوسط."
+              },
+              {
+                name: "أوروبا",
+                area: "10.5 مليون كم²",
+                location: "تمتد من 36 شمالاً إلى 71 شمالاً، ومن 25 غرباً إلى 66 شرقاً.",
+                details: "تتميز سواحلها بالتعرج وكثرة الجزر مما ساعد على إنشاء الموانئ. يحدها القطب الشمالي شمالاً، والأطلنطي غرباً، والمتوسط جنوباً.",
+                highlight: "سواحلها المتعرجة ساعدت على إنشاء الموانئ."
+              },
+              {
+                name: "أمريكا الشمالية",
+                area: "24.2 مليون كم²",
+                location: "تمتد من 7.30 شمالاً إلى 83 شمالاً.",
+                details: "يحدها الأطلنطي شرقاً، والهادي غرباً، والقطب الشمالي شمالاً. في الجنوب الشرقي يقع خليج المكسيك والبحر الكاريبي.",
+                highlight: "ثالث قارات العالم مساحة."
+              },
+              {
+                name: "أمريكا الجنوبية",
+                area: "17.8 مليون كم²",
+                location: "تمتد من 12 شمالاً إلى 56 جنوباً.",
+                details: "تبدو في شكل أقرب للمثلث. يحدها الأطلنطي شرقاً، والهادي غرباً، والكاريبي شمالاً.",
+                highlight: "شكلها أقرب للمثلث."
+              },
+              {
+                name: "أستراليا (الأوقيانوسية)",
+                area: "7.8 مليون كم²",
+                location: "تمتد من 10 إلى 44 جنوباً.",
+                details: "أصغر القارات. تتكون من جزر. يفصلها بحر أرافورا عن إندونيسيا. أهم جزرها تسمانيا ونيوزيلندا.",
+                highlight: "يفصلها بحر أرافورا عن جزر إندونيسيا."
+              },
+              {
+                name: "أنتاركتيكا",
+                area: "12.3 مليون كم²",
+                location: "أقصى جنوب الكرة الأرضية.",
+                details: "قارة متجمدة غير مأهولة. مقسمة بين دول للبحوث (روسيا، أمريكا، فرنسا، إنجلترا).",
+                highlight: "قارة متجمدة غير مأهولة بالسكان."
+              }
+            ]
+          };
+
+          // --- مكونات واجهة المستخدم ---
+          const Header = () => (
+            <header className="bg-indigo-700 text-white p-4 shadow-lg sticky top-0 z-50">
+              <div className="container mx-auto flex justify-between items-center">
+                <h1 className="text-2xl font-bold flex items-center gap-2">
+                  <Globe className="h-6 w-6" />
+                  منصة الجغرافيا التفاعلية
+                </h1>
+                
+                {/* Mobile Menu Button */}
+                <button className="md:hidden" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+                  <Menu />
+                </button>
+
+                {/* Desktop Nav */}
+                <nav className="hidden md:flex gap-4">
+                  <NavButton id="lesson" icon={BookOpen} text="الشرح الكامل" />
+                  <NavButton id="quiz" icon={Brain} text="الاختبارات" />
+                  <NavButton id="game" icon={Gamepad2} text="تحدي القارات" />
+                  <NavButton id="assistant" icon={MessageSquare} text="المساعد الذكي" />
+                </nav>
+              </div>
+
+              {/* Mobile Nav */}
+              {isMobileMenuOpen && (
+                <div className="md:hidden mt-4 flex flex-col gap-2 border-t border-indigo-500 pt-2">
+                   <NavButton id="lesson" icon={BookOpen} text="الشرح" />
+                   <NavButton id="quiz" icon={Brain} text="الاختبارات" />
+                   <NavButton id="game" icon={Gamepad2} text="الألعاب" />
+                   <NavButton id="assistant" icon={MessageSquare} text="المساعد" />
+                </div>
+              )}
+            </header>
+          );
+
+          const NavButton = ({ id, icon: Icon, text }) => (
+            <button
+              onClick={() => { setActiveTab(id); setIsMobileMenuOpen(false); }}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
+                activeTab === id 
+                ? 'bg-white text-indigo-700 font-bold shadow-md' 
+                : 'hover:bg-indigo-600 text-indigo-100'
+              }`}
+            >
+              <Icon size={18} />
+              {text}
+            </button>
+          );
+
+          // --- قسم الشرح ---
+          const LessonSection = () => {
+            return (
+              <div className="space-y-8 animate-fadeIn p-4 md:p-8 max-w-4xl mx-auto">
+                <div className="bg-white p-6 rounded-2xl shadow-sm border-r-4 border-blue-500">
+                  <h2 className="text-2xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <BookOpen className="text-blue-500" />
+                    مقدمة الدرس
+                  </h2>
+                  <div className="space-y-2 text-gray-700 leading-relaxed text-lg">
+                     {lessonData.intro.content.map((point, idx) => (
+                       <p key={idx} className="flex items-start gap-2">
+                         <span className="mt-2 w-2 h-2 bg-blue-400 rounded-full shrink-0"></span>
+                         {point}
+                       </p>
+                     ))}
+                  </div>
+                  <div className="mt-6 bg-blue-50 p-4 rounded-xl">
+                    <h3 className="font-bold text-blue-800 mb-2">مفاهيم هامة:</h3>
+                    <ul className="list-disc list-inside text-blue-900">
+                      <li><strong>الدول الجزرية:</strong> الدول التي تتكون من جزيرة أو أكثر أو قد تكون جزءاً من جزيرة.</li>
+                      <li><strong>الموقع الجغرافي:</strong> موقع المكان بالنسبة للأماكن الأخرى من بحار ومحيطات ودول.</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {lessonData.continents.map((continent, idx) => (
+                    <div key={idx} className="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow overflow-hidden border border-gray-100">
+                      <div className="bg-gray-50 p-4 border-b border-gray-100 flex justify-between items-center">
+                        <h3 className="text-xl font-bold text-indigo-900">{continent.name}</h3>
+                        <span className="bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full text-sm font-semibold">
+                          {continent.area}
+                        </span>
+                      </div>
+                      <div className="p-5 space-y-4">
+                        <div>
+                          <h4 className="text-sm font-bold text-gray-500 uppercase mb-1">الموقع الفلكي</h4>
+                          <p className="text-gray-700 text-sm">{continent.location}</p>
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-bold text-gray-500 uppercase mb-1">أهم الخصائص</h4>
+                          <p className="text-gray-700 text-sm leading-relaxed">{continent.details}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          };
+
+          // --- قسم الاختبارات ---
+          const QuizSection = () => {
+            const questions = [
+              {
+                q: "ما هي القارة التي يفصلها عن أوروبا جبال الأورال؟",
+                options: ["إفريقيا", "آسيا", "أمريكا الشمالية", "أستراليا"],
+                correct: 1
+              },
+              {
+                q: "أي القارات التالية تتميز سواحلها بالتعرج مما ساعد على إنشاء الموانئ؟",
+                options: ["آسيا", "أوروبا", "إفريقيا", "أمريكا الجنوبية"],
+                correct: 1
+              },
+              {
+                q: "ما هو البحر الذي يفصل قارة أستراليا عن جزر إندونيسيا؟",
+                options: ["بحر قزوين", "بحر الشمال", "بحر أرافورا", "بحر المرجان"],
+                correct: 2
+              },
+              {
+                q: "تبلغ مساحة الكرة الأرضية حوالي ... مليون كم مربع؟",
+                options: ["150", "360", "510", "710"],
+                correct: 2
+              },
+              {
+                q: "أكبر بحر مغلق في العالم يوجد في قارة ...",
+                options: ["إفريقيا", "آسيا", "أوروبا", "أمريكا الشمالية"],
+                correct: 1
+              },
+              {
+                q: "الدول التي تتكون من جزيرة أو أكثر تسمى ...",
+                options: ["الدول البحرية", "الدول الجزرية", "الدول الساحلية", "الدول القارية"],
+                correct: 1
+              }
+            ];
+
+            const [currentQ, setCurrentQ] = useState(0);
+            const [score, setScore] = useState(0);
+            const [showScore, setShowScore] = useState(false);
+            const [selectedOption, setSelectedOption] = useState(null);
+            const [isCorrect, setIsCorrect] = useState(null);
+
+            const handleAnswer = (index) => {
+              if (selectedOption !== null) return;
+              setSelectedOption(index);
+              
+              if (index === questions[currentQ].correct) {
+                setScore(score + 1);
+                setIsCorrect(true);
+              } else {
+                setIsCorrect(false);
+              }
+
+              setTimeout(() => {
+                if (currentQ < questions.length - 1) {
+                  setCurrentQ(currentQ + 1);
+                  setSelectedOption(null);
+                  setIsCorrect(null);
+                } else {
+                  setShowScore(true);
+                }
+              }, 1500);
+            };
+
+            const resetQuiz = () => {
+              setCurrentQ(0);
+              setScore(0);
+              setShowScore(false);
+              setSelectedOption(null);
+              setIsCorrect(null);
+            };
+
+            return (
+              <div className="max-w-2xl mx-auto p-6 animate-fadeIn">
+                {showScore ? (
+                  <div className="bg-white rounded-3xl shadow-xl p-8 text-center">
+                    <Trophy className="w-24 h-24 text-yellow-400 mx-auto mb-6" />
+                    <h2 className="text-3xl font-bold text-gray-800 mb-4">انتهى الاختبار!</h2>
+                    <p className="text-xl text-gray-600 mb-8">
+                      نتيجتك هي <span className="font-bold text-indigo-600 text-3xl">{score}</span> من {questions.length}
+                    </p>
+                    <button 
+                      onClick={resetQuiz}
+                      className="bg-indigo-600 text-white px-8 py-3 rounded-xl hover:bg-indigo-700 transition-colors flex items-center gap-2 mx-auto"
+                    >
+                      <RotateCcw size={20} />
+                      إعادة الاختبار
+                    </button>
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-3xl shadow-xl overflow-hidden">
+                    <div className="bg-indigo-600 p-6 text-white flex justify-between items-center">
+                      <span className="font-bold text-lg">السؤال {currentQ + 1} من {questions.length}</span>
+                      <span className="bg-indigo-500 px-3 py-1 rounded-full text-sm">النقاط: {score}</span>
+                    </div>
+                    
+                    <div className="p-8">
+                      <h3 className="text-xl font-bold text-gray-800 mb-8 leading-relaxed">
+                        {questions[currentQ].q}
+                      </h3>
+                      
+                      <div className="space-y-3">
+                        {questions[currentQ].options.map((opt, idx) => (
+                          <button
+                            key={idx}
+                            onClick={() => handleAnswer(idx)}
+                            disabled={selectedOption !== null}
+                            className={`w-full p-4 rounded-xl text-right transition-all border-2 flex justify-between items-center
+                              ${selectedOption === null 
+                                ? 'border-gray-100 hover:border-indigo-200 hover:bg-indigo-50' 
+                                : idx === questions[currentQ].correct 
+                                  ? 'border-green-500 bg-green-50 text-green-700'
+                                  : selectedOption === idx 
+                                    ? 'border-red-500 bg-red-50 text-red-700'
+                                    : 'border-gray-100 opacity-50'
+                              }`}
+                          >
+                            <span>{opt}</span>
+                            {selectedOption !== null && idx === questions[currentQ].correct && <Check size={20} />}
+                            {selectedOption === idx && idx !== questions[currentQ].correct && <X size={20} />}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 p-4 border-t border-gray-100 text-center text-gray-500 text-sm">
+                      اختر الإجابة الصحيحة للانتقال للسؤال التالي
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          };
+
+          // --- قسم الألعاب ---
+          const GameSection = () => {
+            // لعبة مطابقة المعلومات
+            const gameData = [
+              { id: 1, type: 'fact', text: 'يفصلها عن أوروبا جبال الأورال', matchId: 'asia' },
+              { id: 2, type: 'fact', text: 'شكلها أقرب للمثلث', matchId: 's_america' },
+              { id: 3, type: 'fact', text: 'قارة متجمدة غير مأهولة', matchId: 'antarctica' },
+              { id: 4, type: 'fact', text: 'أصغر قارات العالم', matchId: 'australia' },
+              { id: 5, type: 'continent', text: 'آسيا', matchId: 'asia' },
+              { id: 6, type: 'continent', text: 'أمريكا الجنوبية', matchId: 's_america' },
+              { id: 7, type: 'continent', text: 'أنتاركتيكا', matchId: 'antarctica' },
+              { id: 8, type: 'continent', text: 'أستراليا', matchId: 'australia' },
+            ];
+
+            const [cards, setCards] = useState([...gameData].sort(() => Math.random() - 0.5));
+            const [selectedCards, setSelectedCards] = useState([]);
+            const [matchedPairs, setMatchedPairs] = useState([]);
+            
+            const handleCardClick = (card) => {
+              if (selectedCards.length === 2 || matchedPairs.includes(card.matchId) || selectedCards.includes(card)) return;
+              
+              const newSelected = [...selectedCards, card];
+              setSelectedCards(newSelected);
+
+              if (newSelected.length === 2) {
+                if (newSelected[0].matchId === newSelected[1].matchId && newSelected[0].type !== newSelected[1].type) {
+                  setMatchedPairs([...matchedPairs, newSelected[0].matchId]);
+                  setSelectedCards([]);
+                } else {
+                  setTimeout(() => setSelectedCards([]), 1000);
+                }
+              }
+            };
+
+            const resetGame = () => {
+              setCards([...gameData].sort(() => Math.random() - 0.5));
+              setMatchedPairs([]);
+              setSelectedCards([]);
+            };
+
+            return (
+              <div className="max-w-4xl mx-auto p-6 animate-fadeIn">
+                <div className="text-center mb-8">
+                  <h2 className="text-2xl font-bold text-gray-800 mb-2">لعبة مطابقة المعلومات</h2>
+                  <p className="text-gray-600">طابق المعلومة مع القارة الصحيحة</p>
+                </div>
+
+                {matchedPairs.length === 4 ? (
+                  <div className="text-center bg-white p-12 rounded-3xl shadow-lg">
+                     <div className="text-6xl mb-4">🎉</div>
+                     <h3 className="text-2xl font-bold text-indigo-700 mb-6">أحسنت! لقد طابقت جميع المعلومات</h3>
+                     <button onClick={resetGame} className="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700">
+                       العب مجدداً
+                     </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {cards.map((card) => {
+                      const isSelected = selectedCards.includes(card);
+                      const isMatched = matchedPairs.includes(card.matchId);
+                      
+                      if (isMatched) return <div key={card.id} className="invisible"></div>;
+
+                      return (
+                        <button
+                          key={card.id}
+                          onClick={() => handleCardClick(card)}
+                          className={`h-32 rounded-xl p-4 flex items-center justify-center text-center font-bold shadow-sm transition-all transform hover:scale-105
+                            ${isSelected 
+                              ? 'bg-indigo-600 text-white shadow-lg scale-105' 
+                              : card.type === 'continent' 
+                                ? 'bg-white text-indigo-800 border-2 border-indigo-100'
+                                : 'bg-blue-50 text-blue-800 border-2 border-blue-100'
+                            }`}
+                        >
+                          {card.text}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          };
+
+          // --- قسم المساعد الذكي ---
+          const AssistantSection = () => {
+            const [messages, setMessages] = useState([
+              { type: 'bot', text: 'مرحباً! أنا مساعدك الذكي لدرس قارات العالم. اسألني أي سؤال عن المساحات، المواقع، أو خصائص القارات.' }
+            ]);
+            const [input, setInput] = useState('');
+            const messagesEndRef = useRef(null);
+
+            const scrollToBottom = () => {
+              messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+            };
+
+            useEffect(scrollToBottom, [messages]);
+
+            const findAnswer = (query) => {
+              const q = query.toLowerCase();
+              if (q.includes('آسيا')) return lessonData.continents[0].details + " مساحتها: " + lessonData.continents[0].area;
+              if (q.includes('إفريقيا') || q.includes('افريقيا')) return lessonData.continents[1].details + " مساحتها: " + lessonData.continents[1].area;
+              if (q.includes('أوروبا') || q.includes('اوروبا')) return lessonData.continents[2].details + " مساحتها: " + lessonData.continents[2].area;
+              if (q.includes('شمالية')) return lessonData.continents[3].details + " مساحتها: " + lessonData.continents[3].area;
+              if (q.includes('جنوبية')) return lessonData.continents[4].details + " مساحتها: " + lessonData.continents[4].area;
+              if (q.includes('أستراليا') || q.includes('استراليا')) return lessonData.continents[5].details + " مساحتها: " + lessonData.continents[5].area;
+              if (q.includes('أنتاركتيكا') || q.includes('متجمدة')) return lessonData.continents[6].details + " مساحتها: " + lessonData.continents[6].area;
+              
+              if (q.includes('مساحة الأرض') || q.includes('مساحة الكرة')) return "تبلغ مساحة الكرة الأرضية 510 مليون كم مربع.";
+              if (q.includes('أكبر قارة')) return "أكبر قارة هي آسيا ومساحتها 44.2 مليون كم مربع.";
+              if (q.includes('أصغر قارة')) return "أصغر قارة هي أستراليا ومساحتها 7.8 مليون كم مربع.";
+              if (q.includes('بحر قزوين')) return "يوجد بحر قزوين في قارة آسيا، وهو أكبر بحر مغلق في العالم.";
+              if (q.includes('دول جزرية')) return "الدول الجزرية هي الدول التي تتكون من جزيرة أو أكثر أو قد تكون جزءاً من جزيرة.";
+
+              return "آسف، لم أجد إجابة دقيقة في نص الدرس. هل يمكنك صياغة السؤال بشكل أوضح؟ حاول السؤال عن قارة محددة.";
+            };
+
+            const handleSend = (e) => {
+              e.preventDefault();
+              if (!input.trim()) return;
+
+              const newMessages = [...messages, { type: 'user', text: input }];
+              setMessages(newMessages);
+              setInput('');
+
+              setTimeout(() => {
+                const answer = findAnswer(input);
+                setMessages([...newMessages, { type: 'bot', text: answer }]);
+              }, 600);
+            };
+
+            return (
+              <div className="max-w-3xl mx-auto h-[600px] flex flex-col bg-white rounded-2xl shadow-xl overflow-hidden mt-4 animate-fadeIn">
+                <div className="bg-indigo-700 p-4 text-white flex items-center gap-2 shadow-md">
+                  <div className="bg-white/20 p-2 rounded-full">
+                    <MessageSquare size={20} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold">المساعد الذكي للجغرافيا</h3>
+                    <p className="text-xs text-indigo-200">متاح للإجابة على مدار الساعة</p>
+                  </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+                  {messages.map((msg, idx) => (
+                    <div key={idx} className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`max-w-[80%] p-4 rounded-2xl ${
+                        msg.type === 'user' 
+                        ? 'bg-indigo-600 text-white rounded-tl-none' 
+                        : 'bg-white text-gray-800 shadow-sm rounded-tr-none border border-gray-100'
+                      }`}>
+                        {msg.text}
+                      </div>
+                    </div>
+                  ))}
+                  <div ref={messagesEndRef} />
+                </div>
+
+                <form onSubmit={handleSend} className="p-4 bg-white border-t border-gray-100 flex gap-2">
+                  <input
+                    type="text"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    placeholder="اكتب سؤالك هنا..."
+                    className="flex-1 p-3 border border-gray-200 rounded-xl focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all text-right"
+                  />
+                  <button 
+                    type="submit" 
+                    className="bg-indigo-600 text-white p-3 rounded-xl hover:bg-indigo-700 transition-colors"
+                  >
+                    <ChevronRight size={24} className="rotate-180" />
+                  </button>
+                </form>
+              </div>
+            );
+          };
+
+          return (
+            <div className="min-h-screen bg-gray-100 font-sans text-right" dir="rtl">
+              <Header />
+              <main className="container mx-auto pb-12 pt-6 px-4">
+                {activeTab === 'lesson' && <LessonSection />}
+                {activeTab === 'quiz' && <QuizSection />}
+                {activeTab === 'game' && <GameSection />}
+                {activeTab === 'assistant' && <AssistantSection />}
+              </main>
+            </div>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<GeoLearningPlatform />);
+    </script>
+</body>
+</html>
